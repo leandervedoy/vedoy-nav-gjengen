@@ -1,5 +1,60 @@
 # NAV-gjengen
 
+> Det skal ikke kreve overskudd å få hjelp når man ikke har overskudd.
+
+NAV-gjengen er et uavhengig, ideelt samfunnsprosjekt fra Vedøy. Vi vil gjøre det enklere å være NAV-bruker, forstå egne rettigheter og finne veien til hjelp. Prosjektet har ikke profitt som mål og er ikke en offisiell tjeneste fra NAV.
+
+## Samfunnsoppdrag
+
+Vi vil redusere avstanden mellom rettighetene mennesker har på papiret og hjelpen de faktisk får. Der systemet er vanskelig å forstå, skal vi gjøre informasjonen tilgjengelig. Der frister og dokumentasjon skaper stress, skal vi gjøre oppgavene enklere. Der mennesker føler seg alene, skal vi bygge fellesskap.
+
+## Erfaringsbanken
+
+Et sted der mennesker hjelper mennesker ved å dele hva de har opplevd, hva de søkte om, hva som hjalp, og hva de skulle ønske de visste tidligere.
+
+- **Dette hjalp meg:** konkrete råd og erfaringer med søknader og dokumentasjon.
+- **Dette visste jeg ikke:** støtteordninger og rettigheter, med lenker til etterprøvbare kilder.
+- **Fra avslag til innvilgelse:** erfaringer med vedtak, klager og ny behandling.
+- **Jeg trenger hjelp:** spørsmål og støtte fra fellesskapet.
+
+Reaksjonen «Dette hjalp meg» skal løfte frem nyttige bidrag, ikke skape en konkurranse om popularitet. Personlige erfaringer er ikke juridiske fasitsvar. Offisielle regler skal merkes med kilde og dato, og usikkerhet skal synliggjøres.
+
+## Grunnprinsipper
+
+- Gratis tilgang for alle, uten betalingsmur eller reklame.
+- Ingen salg av personopplysninger.
+- Ingen følgertall eller popularitetskonkurranser som mål.
+- Respekt, tilgjengelighet, personvern og tydelig moderering.
+- Mulighet for pseudonym publisering; aldri lov full anonymitet dersom konto-ID beholdes.
+- Ikke publiser uredigerte vedtak, fødselsnummer, kontonummer, navn på saksbehandlere eller andre identifiserende opplysninger om tredjepersoner.
+- Politisk uavhengighet og etterprøvbare rettskilder.
+
+## Videre utvikling (planlagt)
+
+| Funksjon | Formål |
+| --- | --- |
+| Rettighetsfinner | Oppdage relevante støtteordninger med offisielle kilder. |
+| Stønadskalkulator | Gi veiledende beregninger, ikke løfter om innvilgelse. |
+| Søknads- og klageassistent | Gjøre dokumentasjon, søknader og klager lettere å forstå og utforme. |
+| Vedtakstolkning | Forklare vedtak og beregninger med personvern som premiss. |
+| Meldekortassistent | Fristvarsler, registrering av relevante opplysninger og klargjøring med brukerkontroll. |
+| Erfaringsbank | Strukturere nyttige erfaringer og gjøre dem søkbare og tilgjengelige. |
+
+Meldekortassistenten skal ikke sende inn opplysninger uten brukerens uttrykkelige godkjenning og en autorisert integrasjon med NAV. Ingen lagring av BankID-hemmeligheter eller omgåelse av innlogging. Inntil en slik integrasjon er avklart, skal assistenten henvise til NAVs offisielle innsending.
+
+Suksess måles i hvor mange som finner relevant informasjon, opplever mindre belastning og får hjelp av fellesskapet, ikke i omsetning. Eventuelle driftsbidrag skal ikke gi særrettigheter til grunnleggende funksjoner.
+
+## Offisielle kilder
+
+- [NAV – ytelser og tjenester](https://www.nav.no/)
+- [NAV – økonomisk sosialhjelp](https://www.nav.no/okonomisk-sosialhjelp)
+- [NAV – meldekort](https://www.nav.no/send-meldekort)
+- [Lovdata – sosialtjenesteloven](https://lovdata.no/lov/2009-12-18-131)
+
+NAV-gjengen erstatter ikke NAVs individuelle vurderinger eller kvalifisert juridisk rådgivning.
+
+## Teknisk status og oppsett
+
 Et responsivt forum om ytelser og rettigheter med Supabase-database, Vedøy OAuth og en lokal demo-reserve. `tailwind.css` gir Tailwind-laget og de rolige motion-animasjonene.
 
 ## Dette virker i demoen
@@ -73,4 +128,4 @@ create table post_upvotes (
 
 Aktiver Row Level Security (RLS): alle kan lese `posts` og `comments`; kun innlogget bruker kan opprette egne innlegg/kommentarer; kun eieren kan endre eller slette sitt innhold. Tell likes med `post_upvotes` i stedet for et redigerbart `upvotes`-felt. Legg inn rapportering, modereringskø, hastighetsbegrensning og server-side innholdsfiltrering før lansering.
 
-For en trend-feed henter du innlegg nyere enn sju dager og sorterer på en server-beregnet score (likes og kommentarer). Følgede temaer kan ligge i en tabell `user_topics(user_id, category, primary key(user_id, category))`.
+For anbefalt innhold bør relevans, oppdaterte kilder og «Hjalp meg»-reaksjoner prioriteres fremfor antall kommentarer eller popularitet. Temaer som brukeren ønsker å følge, kan ligge i en tabell `user_topics(user_id, category, primary key(user_id, category))`.
