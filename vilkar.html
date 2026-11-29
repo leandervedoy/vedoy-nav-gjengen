@@ -1,15 +1,112 @@
 <!doctype html>
-<html lang="no">
-  <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="Vilkår og personvern for NAV-gjengen." /><title>Vilkår og personvern | NAV-gjengen</title><link rel="stylesheet" href="tailwind.css" /><link rel="stylesheet" href="styles.css" /></head>
-  <body><header class="site-header"><div class="header-inner"><a class="brand" href="index.html"><span class="brand-mark">NG</span><span>NAV-<span>gjengen</span></span></a><a class="text-button" href="index.html">Til forumet</a></div></header>
-  <main class="legal-page motion-reveal"><p class="eyebrow">SIST OPPDATERT: 1. SEPTEMBER 2026</p><h1>Vilkår og personvern</h1><p class="legal-lead">Dette er en publiseringsklar struktur, men må kvalitetssikres av behandlingsansvarlig og juridisk rådgiver før offentlig lansering.</p>
-  <section><h2>1. Forumet er ikke NAV</h2><p>NAV-gjengen er et uavhengig erfaringsforum. Innhold er ikke juridisk, økonomisk eller medisinsk rådgivning. NAV fatter individuelle vedtak, og <a href="https://www.nav.no">nav.no</a> er den offisielle kilden.</p></section>
-  <section><h2>2. Konto og anonymitet</h2><p>Du bruker Vedøy OAuth for pålogging, men viser kun et selvvalgt brukernavn i forumet. Ikke oppgi fødselsnummer, adresse, saksnummer, helseopplysninger eller opplysninger om andre personer i innlegg eller kommentarer.</p></section>
-  <section><h2>3. Data på tvers av Vedøy-prosjekter</h2><p>Vedøy-kontoen er en felles identitetsløsning for Vedøy Growth, Vedøy Studio, Vedøy Assist og fremtidige Vedøy-prosjekter. Følgende kan lagres og brukes på tvers: konto-ID, påloggingsstatus, tekniske sikkerhetslogger og versjon/tidspunkt for samtykker. Foruminnlegg, kommentarer og forumvalg brukes bare i NAV-gjengen, med mindre du får et separat og frivillig samtykke.</p></section>
-  <section><h2>4. Formål og rettslig grunnlag</h2><p>Vi behandler kontodata for å levere konto og forebygge misbruk, og samtykkedata for å dokumentere at du har godtatt vilkårene. Samtykke til felles konto- og samtykkelagring er frivillig, men nødvendig for å bruke innloggede funksjoner. Du kan trekke samtykket tilbake ved å kontakte behandlingsansvarlig; det kan innebære at kontoen avsluttes.</p></section>
-  <section><h2>5. Lagring, deling og sikkerhet</h2><p>Data lagres hos godkjente databehandlere og beskyttes med tilgangsstyring, kryptert transport og tilgangslogg. Vi selger ikke personopplysninger. Data utleveres bare når loven krever det eller til databehandlere som leverer tjenesten på våre vegne.</p></section>
-  <section><h2>6. Dine rettigheter</h2><p>Du kan be om innsyn, retting, sletting, begrensning, dataportabilitet eller protestere mot behandlingen. Du kan også klage til Datatilsynet. Kontaktpunkt og faktisk lagringstid må fylles inn før lansering.</p></section>
-  <section id="vedi"><h2>7. Moderering og Vedi KI</h2><p>Alle innlegg og kommentarer sikkerhetssjekkes før publisering. Et regelbasert filter ser etter blant annet personopplysninger, trusler, trakassering og spam. Når Vedi KI er aktivert, sendes teksten også til Vedi for en automatisert sikkerhetsvurdering. Vedi kan tillate teksten, stoppe den eller anbefale manuell vurdering. Automatiske vurderinger kan være feil; kontaktpunkt for klage og manuell overprøving må fylles inn før lansering.</p><p>Moderering er nødvendig for å publisere i forumet og brukes ikke som grunnlag for NAV-vedtak, helsevurderinger eller rettighetsvurderinger. Oppgi aldri fødselsnummer, saksnummer, adresse, helseopplysninger eller andre sensitive opplysninger. Behandlingsansvarlig må dokumentere Vedis leverandør, lagringstid, databehandleravtale og om teksten brukes til modelltrening før funksjonen aktiveres.</p></section>
-  <section><h2>8. Anonym visning</h2><p>Du kan vise innlegg som «Anonym bruker». Dette skjuler identiteten din for andre forumbrukere, men er ikke full anonymitet overfor tjenesten: konto-ID knyttes til innlegget internt for sikkerhet, misbruksforebygging, rettigheter og moderering.</p></section>
-  <section class="legal-placeholder"><h2>Før publisering må fylles ut</h2><ul><li>Behandlingsansvarlig: <strong>[Juridisk virksomhetsnavn]</strong></li><li>Kontakt for personvern: <strong>[e-postadresse]</strong></li><li>Postadresse: <strong>[adresse]</strong></li><li>Lagringstid per datatype og databehandlere</li></ul></section></main></body>
+<html lang="nb">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Hvordan NAV-gjengen bruker opplysninger, hvilke valg du har, og reglene for fellesskapet." />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#751d34" />
+    <title>Personvern og vilkår · NAV-gjengen</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/community.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#personvern">Hopp til innhold</a>
+    <header class="site-header"><div class="header-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">ng.</span><span>NAV-<span>gjengen</span></span></a><nav class="main-nav" aria-label="Hovedmeny"><a href="/">Fellesskapet</a><a href="/rights.html">Rettighetshjelper</a></nav></div></header>
+    <main class="legal-page" id="personvern">
+      <p class="eyebrow">VERSJON 2026-11-29 · OPPDATERT 29. NOVEMBER 2026</p>
+      <h1>Personvern og vilkår.</h1>
+      <p class="legal-lead">Rettighetshjelperen kan brukes uten konto. Når forumet er tilgjengelig, bruker du et kallenavn for å delta. Her forklarer vi hva som er offentlig, hva forumet lagrer, og hvordan du kan ta kontroll over opplysningene dine.</p>
+      <nav aria-label="På denne siden"><a href="#konto">Konto og anonymitet</a> · <a href="#lagring">Lagring og sletting</a> · <a href="#leverandorer">Leverandører</a> · <a href="#rettigheter">Dine rettigheter</a></nav>
+
+      <section id="kontakt">
+        <h2>1. Hvem er ansvarlig?</h2>
+        <p><strong>VEDØY</strong>, organisasjonsnummer <strong>937 024 622</strong>, driver NAV-gjengen og er behandlingsansvarlig. Forretningsadresse: Austrheimvegen 94B, 5517 Haugesund.</p>
+        <p>Kontakt for personvern, moderering og andre spørsmål: <a href="mailto:leander@vedoystudio.no">leander@vedoystudio.no</a>, telefon <a href="tel:+4745917041">459 17 041</a>. Oppgi gjerne brukernavn og hvilken sak henvendelsen gjelder. Send aldri passord eller gjenopprettingsnøkkel.</p>
+      </section>
+
+      <section id="vilkar">
+        <h2>2. Vilkår for å bruke fellesskapet</h2>
+        <p>NAV-gjengen er et uavhengig erfaringsforum fra Vedøy. Tjenesten er ikke tilknyttet NAV og treffer ikke vedtak. Innlegg og rettighetshjelperen gir ikke en garanti om støtte eller en individuell juridisk, medisinsk eller økonomisk vurdering. Kontroller regler og din egen sak hos <a href="https://www.nav.no/" target="_blank" rel="noopener noreferrer">NAV</a>, <a href="https://www.husbanken.no/" target="_blank" rel="noopener noreferrer">Husbanken</a> eller kommunen.</p>
+        <p>Vis hensyn, beskriv erfaringer saklig og respekter andres opphavsrett. Trusler, trakassering, diskriminering, svindel og spam er ikke tillatt. Ikke publiser fødselsnummer, saksnummer, kontaktopplysninger, private dokumenter, diagnoser eller andre sensitive opplysninger om deg selv eller andre. Et kallenavn gjør ikke slike opplysninger trygge å publisere.</p>
+        <p>Du beholder rettighetene til det du skriver og gir Vedøy den tillatelsen som trengs for å lagre, vise og moderere det i forumet. Godkjente innlegg og svar er offentlige og kan bli lest, kopiert eller delt av andre. Du kan redigere eller slette eget innhold. Tjenesten kan være midlertidig utilgjengelig ved feil eller vedlikehold.</p>
+      </section>
+
+      <section id="konto">
+        <h2>3. Konto, passord og anonym visning</h2>
+        <p>Kontoen i denne versjonen er en egen NAV-gjengen-konto med brukernavn og passord. Vi ber ikke om navn, e-postadresse eller BankID. Velg et kallenavn som ikke identifiserer deg. Passordet lagres som en beskyttet hash, ikke som lesbar tekst.</p>
+        <p>Ved registrering får du en gjenopprettingsnøkkel én gang. Oppbevar den privat. Vi lagrer bare en hash av nøkkelen. Mister du både passord og nøkkel, har tjenesten ingen tilbakestilling via e-post.</p>
+        <p>Når du velger «Anonym bruker», skjules brukernavn og intern forfatter-ID fra det offentlige innlegget eller svaret. Innholdet er fortsatt koblet til kontoen i databasen for eierskap, sletting og håndtering av misbruk. Vedøy kan derfor knytte innholdet til kontoen. Opplysninger i selve teksten kan også gjøre deg gjenkjennelig.</p>
+      </section>
+
+      <section id="opplysninger">
+        <h2>4. Hvilke opplysninger brukes?</h2>
+        <ul>
+          <li><strong>Konto:</strong> brukernavn, intern konto-ID, passord- og gjenopprettingshash, rolle, opprettelsestid og tidspunkt/versjon for godtatte vilkår.</li>
+          <li><strong>Forum:</strong> innsendt innhold, emneknagger, anonymitetsvalg, tidspunkt, modereringsstatus, reaksjoner, lagrede/skjulte innlegg, blokkeringsvalg og varsler.</li>
+          <li><strong>Frivillige innstillinger:</strong> selvvalgte temaer, personlig rekkefølge i «For deg», tidspunkt/versjon for dette samtykket og varselvalg.</li>
+          <li><strong>Sikkerhet og moderering:</strong> innloggingsøkter, kortvarige misbrukstellere, rapporter og en begrenset administratorlogg. Tellerne bruker nøkkelbeskyttede hasher av IP-/kontoopplysninger; rå IP-adresser lagres ikke i disse tellerne.</li>
+        </ul>
+        <p>Driftsleverandørene behandler også IP-adresser og tekniske forespørselsopplysninger når siden leveres, se punkt 9. Applikasjonen logger ikke brev, passord eller komplette forespørselskropper.</p>
+        <p><strong>Rettighetshjelperen:</strong> svar, innlimt brevtekst og søknadsutkast behandles i nettleserminnet. De sendes ikke til Vedøy eller en KI-tjeneste og lagres ikke av verktøyet. Feltene tømmes når du forlater eller oppdaterer siden. Filer du laster ned, utskrifter og utklippstavlen må du selv oppbevare og slette. Ingen søknad sendes fra rettighetshjelperen.</p>
+      </section>
+
+      <section id="grunnlag">
+        <h2>5. Formål og behandlingsgrunnlag</h2>
+        <p><strong>Levere forumet:</strong> konto, innlogging, publisering og funksjoner du bruker, behandles for å oppfylle avtalen om tjenesten, jf. personvernforordningen artikkel 6 nr. 1 bokstav b. Registreringen av godtatte vilkår dokumenterer avtalen.</p>
+        <p><strong>Beskytte fellesskapet:</strong> misbruksbegrensning, nødvendige sikkerhetsopplysninger, rapportbehandling og administratorlogg bygger på vår berettigede interesse i å beskytte kontoer og forebygge misbruk, jf. artikkel 6 nr. 1 bokstav f. Vi begrenser opplysningene og lagringstidene som beskrevet her. Du kan protestere og be oss forklare interesseavveiningen.</p>
+        <p><strong>Frivillig tilpasning:</strong> temavalg og personlig rekkefølge er egne valg, atskilt fra registreringen, og bygger på samtykke, jf. artikkel 6 nr. 1 bokstav a. Temaene kan røpe interesser knyttet til helse eller trygdesituasjon. De brukes til rekkefølgen i forumet, ikke til å avgjøre rettigheter eller utlede en diagnose. Slå av tilpasning i «Min konto» for å trekke samtykket tilbake; da fjernes de lagrede temaene. Du kan bruke forumet uten å slå dette på.</p>
+        <p>Å godta bruksvilkårene er ikke et samtykke til markedsføring, sporing eller deling med andre Vedøy-tjenester. Denne versjonen bruker ikke forumopplysninger til slike formål.</p>
+      </section>
+
+      <section id="informasjonskapsler">
+        <h2>6. Informasjonskapsler og feed</h2>
+        <p>Nødvendige informasjonskapsler brukes for innlogging og beskyttelse mot falske forespørsler: <code>__Host-nav_session</code> og <code>__Host-nav_csrf</code>. De varer i inntil sju dager og bruker Secure, HttpOnly og SameSite-beskyttelse. Utlogging gjør den aktuelle økten ugyldig. Passordendring og kontogjenoppretting avslutter alle innloggingsøkter.</p>
+        <p>Vi har ikke lagt inn annonse- eller analyseverktøy. «For deg» bruker bare selvvalgte temaer når tilpasning er aktivert. Vi sporer ikke lesetid eller sidevisninger for å gjette helsen eller økonomien din. Du kan bruke «Nyeste først» uten personlig rekkefølge, endre temaer og slå av varsler.</p>
+      </section>
+
+      <section id="vedi">
+        <h2>7. Moderering, rapporter og klage</h2>
+        <p>Et regelbasert filter undersøker innlegg og svar for blant annet personopplysninger, misbruk og spam. Nye bidrag og innhold som trenger vurdering kan legges i en kø. Administrator kan godkjenne, skjule, redigere eller slette innhold. Filteret kan gjøre feil. Ingen tekst sendes til en ekstern KI-leverandør for denne modereringen.</p>
+        <p>Rapporter et innlegg eller svar fra menyen ved innholdet. Administrator ser begrunnelsen og behandler rapporten. Ikke legg sensitive opplysninger i rapporten. For å få en avgjørelse vurdert på nytt, kontakt <a href="mailto:leander@vedoystudio.no">leander@vedoystudio.no</a> med brukernavn, lenke til innholdet og en kort forklaring.</p>
+      </section>
+
+      <section id="lagring">
+        <h2>8. Lagring og sletting</h2>
+        <ul>
+          <li><strong>Konto og innhold:</strong> beholdes mens kontoen eller innholdet finnes. Du kan slette eget innhold eller kontoen. Appen lagrer gjeldende innhold, uten en egen historikk over tidligere tekstversjoner.</li>
+          <li><strong>Temaer, lagrede/skjulte innlegg og blokkering:</strong> beholdes til du endrer eller fjerner valgene, eller sletter kontoen.</li>
+          <li><strong>Innloggingsøkter:</strong> utløper etter sju dager. Maksimalt fem økter per konto beholdes.</li>
+          <li><strong>Misbrukstellere:</strong> utløper etter ti minutter til 24 timer, avhengig av handling. Opplysninger som hindrer dobbeltlagring av samme handling utløper etter 24 timer.</li>
+          <li><strong>Varsler:</strong> utløper etter 30 dager.</li>
+          <li><strong>Administratorlogg:</strong> utløper etter 90 dager. Den inneholder handling, intern referanse og tidspunkt, ikke en kopi av hele innlegget.</li>
+          <li><strong>Rapporter:</strong> åpne rapporter beholdes til de er behandlet; avsluttede rapporter utløper 90 dager etter avslutning. Rapporter om slettet innhold fjernes sammen med innholdet.</li>
+          <li><strong>Opprydding:</strong> utløpte poster fjernes ved neste automatiske opprydding når appen behandler en skrivehandling. Utløpte innloggingsøkter gir ikke tilgang selv om oppryddingen ennå ikke har kjørt.</li>
+        </ul>
+        <p>Kontosletting fjerner kontoen, innloggingsopplysningene, dine innlegg og svar, egne rapporter, reaksjoner og personlige innstillinger fra den aktive databasen. Sletter du en tråd, fjernes også svarene i den. Administratorlogger får kontoreferansen erstattet med «slettet» og følger sin ordinære frist. Den siste administratoren må overføre rollen før kontoen kan slettes.</p>
+        <p>Hvis eldre data hentes inn fra en tidligere database, beholdes en teknisk referanse til det som allerede er behandlet. Referansen er en hash av kilde-ID, uten lagring av tekst eller brukernavn i denne loggen. Den hindrer at slettet innhold blir gjenopprettet ved en gjentatt innhenting, og beholdes så lenge den eldre kilden kan bli hentet inn igjen.</p>
+        <p>Neon-prosjektets gjenopprettingshistorikk er satt til 24 timer. Slettede opplysninger kan finnes der til vinduet har løpt ut. Sletting i appen sletter ikke kopier andre har tatt, egne nedlastinger eller leverandørenes separate driftslogger.</p>
+      </section>
+
+      <section id="leverandorer">
+        <h2>9. Leverandører og behandlingssted</h2>
+        <ul>
+          <li><strong>Vercel</strong> leverer nettsted og serverfunksjoner. Funksjonene er satt til en europeisk region. Nettverk, sikkerhets- og støttetjenester kan også behandle tekniske opplysninger i andre land, inkludert USA. Se <a href="https://vercel.com/legal/privacy-notice" target="_blank" rel="noopener noreferrer">personvernerklæringen</a> og <a href="https://vercel.com/legal/dpa" target="_blank" rel="noopener noreferrer">databehandlervilkårene</a>.</li>
+          <li><strong>Neon</strong> er valgt for lagring av forum- og kontoopplysninger når forumet er aktivert. Databasen er i Europa og har 24 timers gjenopprettingshistorikk. Se <a href="https://neon.com/security" target="_blank" rel="noopener noreferrer">Neons informasjon om sikkerhet og personvern</a>.</li>
+          <li><strong>Supabase</strong> er planlagt som hoveddatabase med Neon som reserve. Supabase-prosjektet er satt på pause ved denne versjonens publisering. Overgang skjer først når tjenesten er tilgjengelig og dataoverføringen er kontrollert. Se <a href="https://supabase.com/legal/customer-resources/data-processing-addendum" target="_blank" rel="noopener noreferrer">Supabases databehandlervilkår</a>.</li>
+        </ul>
+        <p>En europeisk databaseregion betyr ikke at alle støtte-, nettverks- og driftsopplysninger utelukkende behandles i EØS. Leverandørenes informasjon beskriver aktuelle overføringsmekanismer, blant annet standard personvernbestemmelser og, der det gjelder, EU–US Data Privacy Framework. Kontakt Vedøy for nærmere informasjon om mottakere og overføringsgrunnlag for denne tjenesten.</p>
+        <p>Leverandørenes nødvendige driftslogger følger tjenesteplanen og leverandørens rutiner. Disse har andre lagringstider enn forumdata og slettes ikke automatisk gjennom kontomenyen. Vi gir ikke en egen, ubekreftet slettetidsfrist for slike logger.</p>
+      </section>
+
+      <section id="rettigheter">
+        <h2>10. Dine rettigheter og endringer</h2>
+        <p>I «Min konto» kan du laste ned egne forumdata, endre innstillinger og slette kontoen. Du kan også be Vedøy om innsyn, retting, sletting, begrensning eller dataportabilitet, og protestere på behandling som bygger på berettiget interesse. Rettighetene gjelder etter vilkårene i personvernregelverket. Vi kan måtte bekrefte at henvendelsen gjelder din konto før vi utleverer eller sletter opplysninger.</p>
+        <p>Send spørsmål til <a href="mailto:leander@vedoystudio.no">leander@vedoystudio.no</a>. Du kan <a href="https://www.datatilsynet.no/om-datatilsynet/kontakt-oss/klage-til-datatilsynet" target="_blank" rel="noopener noreferrer">klage til Datatilsynet</a>. Les også deres informasjon om <a href="https://www.datatilsynet.no/rettigheter-og-plikter/den-registrertes-rettigheter/rett-til-innsyn/" target="_blank" rel="noopener noreferrer">innsyn og øvrige rettigheter</a>.</p>
+        <p>Siden oppdateres når funksjoner, databruk eller leverandører endres. Dato og versjon står øverst. Vesentlige endringer i vilkår eller formål skal gjøres kjent før de gjelder for videre bruk. Nye formål som trenger samtykke krever et eget valg. Du kan lagre eller skrive ut denne siden fra nettleseren.</p>
+      </section>
+    </main>
+    <footer class="site-footer"><div><strong>NAV-gjengen av Vedøy</strong><span>Et uavhengig erfaringsfellesskap.</span></div><nav aria-label="Bunnmeny"><a href="/">Fellesskapet</a><a href="/rights.html">Rettighetshjelper</a><a href="mailto:leander@vedoystudio.no">Kontakt</a></nav></footer>
+  </body>
 </html>

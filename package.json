@@ -1,0 +1,15 @@
+{
+  "name": "nav-gjengen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NAV-gjengen – uavhengig erfaringsforum",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test test/*.test.js tests/*.test.js infra/*.test.cjs",
+    "dev": "node scripts/dev.js",
+    "build": "node scripts/build.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.1.0"
+  }
+}

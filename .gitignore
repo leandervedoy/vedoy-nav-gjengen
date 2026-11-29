@@ -1,6 +1,7 @@
 # Installerte avhengigheter og byggfiler
 node_modules/
 dist/
+public/
 
 # Lokale miljøvariabler og Vercel-metadata
 .env
