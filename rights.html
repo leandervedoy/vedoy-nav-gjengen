@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Finn ordninger å undersøke, få oversikt over et NAV-brev og forbered en søknad. Teksten behandles lokalt i nettleseren." />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'" />
+    <meta name="theme-color" content="#751d34" />
+    <title>Rettighetshjelperen · NAV-gjengen</title>
+    <link rel="stylesheet" href="rights.css" />
+    <script src="data/rights-catalog.js" defer></script>
+    <script src="rights-core.js" defer></script>
+    <script src="rights.js" defer></script>
+  </head>
+  <body>
+    <a class="rh-skip" href="#main">Hopp til innhold</a>
+    <header class="rh-header">
+      <div class="rh-header-inner">
+        <a class="rh-brand" href="/"><span class="rh-mark" aria-hidden="true">NG</span><span>NAV-<span>gjengen</span></span></a>
+        <nav aria-label="Hovedmeny"><a href="/">Til fellesskapet</a><a class="rh-current" href="rights.html" aria-current="page">Rettighetshjelper</a></nav>
+      </div>
+    </header>
+    <main id="main" class="rh-shell">
+      <section class="rh-hero" aria-labelledby="rh-title">
+        <div><p class="rh-eyebrow">ET LITE STEG MOT BEDRE OVERSIKT</p><h1 id="rh-title">Hva kan være aktuelt<br class="rh-desktop-break" /> for deg?</h1><p class="rh-lead">Finn ordninger å undersøke, få oversikt over brevet og forbered det du vil sende inn.</p></div>
+        <div class="rh-privacy"><span class="rh-privacy-icon" aria-hidden="true">⌁</span><div><strong>Det du skriver, blir her.</strong><p>Svar og brev behandles i denne nettleseren. Ingenting lastes opp eller lagres av verktøyet.</p></div></div>
+      </section>
+      <p class="rh-disclaimer">NAV-gjengen er en uavhengig veiviser. Treffene er forslag til hva du kan undersøke, og avgjør ikke om du har rett til støtte. NAV eller kommunen vurderer søknaden.</p>
+      <div class="rh-tabs" role="tablist" aria-label="Velg verktøy">
+        <button class="rh-tab" id="tab-ordninger" type="button" role="tab" aria-selected="true" aria-controls="panel-ordninger" data-tab="ordninger"><span aria-hidden="true">01</span> Finn ordninger</button>
+        <button class="rh-tab" id="tab-brev" type="button" role="tab" aria-selected="false" aria-controls="panel-brev" tabindex="-1" data-tab="brev"><span aria-hidden="true">02</span> Forstå brevet</button>
+        <button class="rh-tab" id="tab-utkast" type="button" role="tab" aria-selected="false" aria-controls="panel-utkast" tabindex="-1" data-tab="utkast"><span aria-hidden="true">03</span> Forbered søknad</button>
+      </div>
+      <noscript><div class="rh-notice"><h2>Du kan lese videre uten JavaScript</h2><p>Verktøyene trenger JavaScript. Se <a href="https://www.nav.no/">NAVs oversikt</a>, <a href="https://www.husbanken.no/person/bostotte/">bostøtte hos Husbanken</a> eller <a href="https://www.nav.no/klagerettigheter">informasjon om klage</a>.</p></div></noscript>
+
+      <section id="panel-ordninger" role="tabpanel" aria-labelledby="tab-ordninger" tabindex="0">
+        <div class="rh-section-heading"><div><h2>Hva vil du undersøke?</h2><p>Velg ett eller flere temaer. Du trenger ikke oppgi navn, beløp eller diagnose.</p></div><button type="button" class="rh-button rh-quiet" id="resetChoices">Nullstill valg</button></div>
+        <div id="questionGroups" class="rh-question-groups"></div>
+        <div class="rh-selection-bar"><span id="choiceCount" aria-live="polite">Ingen temaer valgt.</span><div class="rh-actions"><button type="button" class="rh-button rh-secondary" id="showAll">Se alle 10 ordninger</button><button type="button" class="rh-button" id="findBenefits">Vis aktuelle ordninger <span aria-hidden="true">→</span></button></div></div>
+        <section class="rh-results" id="benefitResults" aria-labelledby="resultsTitle" hidden>
+          <div class="rh-section-heading"><div><p class="rh-eyebrow">ET STED Å BEGYNNE</p><h2 id="resultsTitle" tabindex="-1">Ordninger å undersøke</h2><p id="resultDescription" aria-live="polite"></p></div><button type="button" class="rh-button rh-secondary" id="downloadChecklist">Last ned sjekkliste</button></div>
+          <p class="rh-small">Listen er ikke uttømmende. Ordninger du ikke får treff på, kan også være aktuelle. Opplysninger som alder, opptjening, opphold og husstand er ikke vurdert her.</p>
+          <div class="rh-benefit-grid" id="benefitCards"></div>
+          <aside class="rh-next-step"><div><h3>Du trenger ikke gjøre alt i dag.</h3><p>Velg én ordning. Les vilkårene hos den offentlige kilden, og samle det første dokumentet.</p></div><button type="button" class="rh-button rh-secondary" data-open-tab="utkast">Lag et søknadsutkast →</button></aside>
+        </section>
+        <aside class="rh-help"><strong>Haster det med mat, strøm eller andre nødvendigheter?</strong><p>Kontakt NAV-kontoret og fortell at du trenger hjelp i en nødssituasjon. <a href="https://www.nav.no/okonomisk-sosialhjelp" target="_blank" rel="noopener noreferrer">Les om økonomisk sosialhjelp hos NAV ↗</a></p></aside>
+      </section>
+
+      <section id="panel-brev" role="tabpanel" aria-labelledby="tab-brev" tabindex="0" hidden>
+        <div class="rh-section-heading"><div><h2>Et vanskelig brev, litt mer oversikt.</h2><p>Lim inn tekst fra et brev for å finne avsnitt om avgjørelse, begrunnelse, frister og dokumentasjon.</p></div></div>
+        <div class="rh-notice"><strong>Utdrag, ikke en juridisk vurdering.</strong><p>Verktøyet bruker nøkkelord. Det kan overse viktige avsnitt og forstår ikke hele saken. Det kontrollerer ikke vedtaket og beregner ingen frister. Les alltid originalbrevet.</p></div>
+        <div class="rh-letter-layout">
+          <div class="rh-card rh-letter-input">
+            <label for="letterText">Tekst fra brevet</label><p class="rh-field-help" id="letterHelp">Du kan fjerne navn, fødselsnummer og saksnummer først. Maks 50 000 tegn. Ingen dokumentopplasting eller KI-tjeneste brukes.</p>
+            <textarea id="letterText" rows="14" maxlength="50000" placeholder="Lim inn de delene av brevet du vil få oversikt over …" aria-describedby="letterHelp" autocomplete="off" spellcheck="false"></textarea>
+            <div class="rh-actions rh-wrap"><button type="button" class="rh-button" id="readLetter">Finn viktige avsnitt →</button><button type="button" class="rh-button rh-secondary" id="exampleLetter">Prøv et eksempel</button><button type="button" class="rh-button rh-quiet" id="clearLetter">Tøm brevet</button></div>
+            <p class="rh-status" id="letterStatus" role="status"></p>
+          </div>
+          <div id="letterEmpty" class="rh-empty-card"><span aria-hidden="true">¶</span><h3>Du bestemmer hva du deler med deg selv.</h3><p>Teksten behandles bare på denne siden. Vi finner utdrag du kan lese i sammenheng med originalen.</p><a href="https://www.nav.no/klagerettigheter" target="_blank" rel="noopener noreferrer">NAVs veiledning om klage ↗</a></div>
+          <section id="letterResults" class="rh-letter-results" aria-labelledby="letterResultsTitle" hidden><h3 id="letterResultsTitle" tabindex="-1">Dette fant verktøyet</h3><p class="rh-small">Dette er utdrag fra teksten din, ikke bekreftede konklusjoner. Les resten av avsnittene i originalbrevet.</p><div id="letterSections"></div><div id="letterGlossary"></div><div class="rh-actions rh-wrap"><button type="button" class="rh-button rh-secondary" id="downloadLetter">Last ned oversikten</button><a class="rh-button rh-quiet" href="https://www.nav.no/klagerettigheter" target="_blank" rel="noopener noreferrer">Offisiell klageveiledning ↗</a></div></section>
+        </div>
+      </section>
+
+      <section id="panel-utkast" role="tabpanel" aria-labelledby="tab-utkast" tabindex="0" hidden>
+        <div class="rh-section-heading"><div><h2>Samle tankene før du søker.</h2><p>Lag et enkelt utkast du kan redigere, ta med til et møte eller bruke når du fyller ut det offisielle skjemaet.</p></div></div>
+        <div class="rh-notice"><strong>Ingenting sendes fra denne siden.</strong><p>Bruk riktig skjema hos NAV eller kommunen når du er klar. Et tekstutkast erstatter ikke søknadsskjemaet. Ikke legg inn fødselsnummer her.</p></div>
+        <div class="rh-draft-grid">
+          <div class="rh-card rh-draft-fields">
+            <label for="draftBenefit">Hva gjelder det?</label><select id="draftBenefit"></select>
+            <label for="draftPurpose">Hva vil du forberede?</label><select id="draftPurpose"><option value="application">En søknad</option><option value="question">Spørsmål før jeg søker</option></select>
+            <label for="draftSituation">Min situasjon <span class="rh-optional">valgfritt</span></label><textarea id="draftSituation" maxlength="5000" rows="3" autocomplete="off" spellcheck="false" placeholder="Hva har skjedd, og når? Hold det konkret."></textarea>
+            <label for="draftNeed">Dette trenger jeg hjelp til <span class="rh-optional">valgfritt</span></label><textarea id="draftNeed" maxlength="5000" rows="3" autocomplete="off" spellcheck="false" placeholder="Beskriv behovet du vil ha vurdert."></textarea>
+            <label for="draftImpact">Slik påvirker det hverdagen eller arbeidet <span class="rh-optional">valgfritt</span></label><textarea id="draftImpact" maxlength="5000" rows="3" autocomplete="off" spellcheck="false" placeholder="Gi konkrete eksempler uten å legge inn flere personopplysninger enn nødvendig."></textarea>
+            <label for="draftDocuments">Dokumentasjon jeg har eller trenger <span class="rh-optional">valgfritt</span></label><textarea id="draftDocuments" maxlength="5000" rows="3" autocomplete="off" spellcheck="false" placeholder="For eksempel oversikt over utgifter eller dokumentasjon NAV har bedt om."></textarea>
+            <label for="draftQuestions">Spørsmål jeg vil stille <span class="rh-optional">valgfritt</span></label><textarea id="draftQuestions" maxlength="5000" rows="3" autocomplete="off" spellcheck="false" placeholder="Hva er uklart? Hva trenger du veiledning om?"></textarea>
+            <button type="button" class="rh-button" id="buildDraft">Lag utkast →</button>
+          </div>
+          <div class="rh-card rh-draft-output">
+            <div class="rh-section-heading"><h3>Ditt utkast</h3><span class="rh-pill">Bare på enheten</span></div>
+            <label class="rh-small" for="draftOutput">Du kan redigere teksten her før du laster den ned.</label><textarea id="draftOutput" maxlength="35000" rows="22" autocomplete="off" spellcheck="false" placeholder="Utkastet vises her når du trykker «Lag utkast»."></textarea>
+            <div class="rh-actions rh-wrap"><button type="button" class="rh-button" id="downloadDraft" disabled>Last ned .txt</button><button type="button" class="rh-button rh-secondary" id="copyDraft" disabled>Kopier</button><button type="button" class="rh-button rh-secondary" id="printDraft" disabled>Skriv ut / PDF</button></div>
+            <p class="rh-status" id="draftStatus" role="status"></p><a id="draftOfficial" class="rh-source-link" href="https://www.nav.no/" target="_blank" rel="noopener noreferrer">Åpne offisiell veiledning ↗</a>
+            <p class="rh-small">Last ned for å beholde teksten. Valg, brev og utkast tømmes når du forlater eller oppdaterer siden. En fil du laster ned eller tekst du kopierer, må du selv slette når du ikke trenger den.</p>
+            <button type="button" class="rh-button rh-quiet" id="clearDraft">Tøm utkast og felter</button>
+          </div>
+        </div>
+        <div class="rh-print-draft" id="printContent" hidden></div>
+      </section>
+      <section class="rh-sources" aria-labelledby="sourcesTitle"><h2 id="sourcesTitle">Kilder du kan gå videre til</h2><p>Katalogen ble kontrollert mot NAV og Husbanken <time datetime="2026-11-29">29. november 2026</time>. Reglene kan endre seg. Les gjeldende vilkår hos den offentlige kilden før du søker.</p><p id="sourceAge" class="rh-small" hidden></p><div class="rh-source-buttons"><a href="https://www.nav.no/" target="_blank" rel="noopener noreferrer">NAV ↗</a><a href="https://www.husbanken.no/person/bostotte/" target="_blank" rel="noopener noreferrer">Husbanken ↗</a><a href="https://www.nav.no/kontaktoss" target="_blank" rel="noopener noreferrer">Kontakt NAV ↗</a></div></section>
+    </main>
+    <footer class="rh-footer"><div><strong>NAV-gjengen</strong><p>Et uavhengig fellesskap fra Vedøy.</p></div><nav aria-label="Bunnmeny"><a href="/">Fellesskapet</a><a href="vilkar.html">Vilkår og personvern</a><button type="button" id="clearEverything">Tøm alt på denne siden</button></nav></footer>
+    <div id="pageStatus" class="rh-page-status" role="status" aria-live="polite"></div>
+  </body>
+</html>

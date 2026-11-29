@@ -1,295 +1,172 @@
-// Disse postene brukes bare som en lesbar reserve dersom Supabase er utilgjengelig.
-const categories = ["Alle", "AAP", "Uføretrygd", "Sykepenger", "Dagpenger", "Sosialhjelp", "Tilleggsstønader", "Bostøtte"];
-const editableCategories = categories.slice(1);
-let activeCategory = "Alle";
-let sortMode = "newest";
-let isAuthenticated = false;
-let isAdmin = false;
-let showHidden = false;
-let livePostsLoaded = false;
-let currentUser = null;
-let posts = [
-  { id: 1, category: "AAP", title: "Hva bør jeg ha klart til neste møte med NAV?", content: "Jeg skal til nytt oppfølgingsmøte og vil gjerne møte godt forberedt. Hva har dere opplevd at det er nyttig å ta med av dokumentasjon eller spørsmål?", author: "Anonym bruker", createdAt: "I dag", moderationStatus: "approved", upvotes: 18, comments: ["Skriv ned det du vil spørre om på forhånd. Det hjalp meg mye.", "Ta gjerne med en person du stoler på hvis det føles trygt."] },
-  { id: 2, category: "Bostøtte", title: "Endring i inntekt – når bør jeg melde fra?", content: "Inntekten min kan endre seg litt neste måned. Noen som har erfaring med hva som er lurt å oppdatere og hvor?", author: "Haugalending", createdAt: "I går", moderationStatus: "approved", upvotes: 9, comments: ["Jeg ville sjekket informasjonen direkte hos Husbanken før du gjør endringer."] },
-  { id: 3, category: "Sykepenger", title: "Tips til å holde oversikt over frister", content: "Jeg samler brev, datoer og spørsmål i ett notat. Det gjør at jeg føler mer ro før samtaler og søknader.", author: "Erfaringsdeler", createdAt: "2 dager siden", moderationStatus: "approved", upvotes: 27, comments: [] },
-];
-const samplePosts = posts;
-const $ = (selector) => document.querySelector(selector);
-
-function escapeHtml(value) {
-  const node = document.createElement("div");
-  node.textContent = value;
-  return node.innerHTML;
-}
-
-function postsAllowedByAdminFilter() {
-  return posts.filter((post) => !isAdmin || showHidden || post.moderationStatus === "approved");
-}
-
-function renderCategories() {
-  const countable = postsAllowedByAdminFilter();
-  const list = $("#categoryList");
-  list.innerHTML = "";
-  categories.forEach((category) => {
-    const count = category === "Alle" ? countable.length : countable.filter((post) => post.category === category).length;
-    const item = document.createElement("li");
-    item.innerHTML = `<button class="category-button ${activeCategory === category ? "active" : ""}" type="button"><span>${category}</span><span class="category-count">${count}</span></button>`;
-    item.querySelector("button").addEventListener("click", () => { activeCategory = category; render(); });
-    list.append(item);
-  });
-  $("#postCategory").innerHTML = '<option value="">Velg tema</option>' + editableCategories.map((category) => `<option>${category}</option>`).join("");
-}
-
-function showAdminMessage(message) {
-  $("#adminFeedStatus").textContent = message;
-}
-
-async function adminRequest(method, body) {
-  const response = await fetch("/api/admin-posts", {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Adminhandlingen mislyktes.");
-  return data;
-}
-
-function postPayload(post, changes = {}) {
-  return {
-    postId: post.id,
-    category: post.category,
-    title: post.title,
-    content: post.content,
-    moderationStatus: post.moderationStatus || "approved",
-    ...changes,
-  };
-}
-
-function openAdminEditor(post) {
-  const form = $("#adminPostForm");
-  form.dataset.postId = post.id;
-  $("#adminPostTitle").value = post.title;
-  $("#adminPostContent").value = post.content;
-  $("#adminPostCategory").value = post.category;
-  $("#adminPostStatus").value = post.moderationStatus || "approved";
-  $("#adminEditStatus").textContent = "";
-  $("#postAdminDialog").showModal();
-}
-
-function attachAdminControls(article, post) {
-  if (!isAdmin || !livePostsLoaded) return;
-  const actions = article.querySelector(".post-admin-actions");
-  actions.hidden = false;
-  actions.querySelector(".admin-edit-button").addEventListener("click", () => openAdminEditor(post));
-
-  const toggle = actions.querySelector(".admin-toggle-button");
-  const isPublished = post.moderationStatus === "approved";
-  toggle.textContent = isPublished ? "Skjul" : "Publiser";
-  toggle.addEventListener("click", async () => {
+'use strict';
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { user: null, isAdmin: false, csrfToken: '', categories: [], posts: [], preferences: {}, notifications: [], nextCursor: null };
+  let category = '', sort = 'newest', search = '', authMode = 'login', editingId = null, recoveryKey = '', reportTarget = null, toastTimer, loadVersion = 0;
+  let feedLimit = 50;
+  let selectedPost = new URLSearchParams(location.search).get('post') || '';
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  let ownerToken = fragment.get('owner') || '';
+  if (ownerToken) history.replaceState(null, '', location.pathname + location.search);
+  const openedComments = new Set(), pendingRequests = new Map();
+  const transientActions = new Set(['register', 'login', 'recover', 'logout', 'claimAdmin', 'deleteAccount', 'rotateRecovery']);
+  function el(tag, className, text) { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; }
+  function button(text, fn, className = '') { const node = el('button', className, text); node.type = 'button'; node.addEventListener('click', () => Promise.resolve(fn(node)).catch((error) => toast(error.message))); return node; }
+  function on(id, event, fn) { $(id).addEventListener(event, (e) => { Promise.resolve(fn(e)).catch((error) => toast(error.message)); }); }
+  function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5500); }
+  function open(id) { if (!$(id).open) $(id).showModal(); }
+  function date(value) { const parsed = new Date(value); return Number.isNaN(parsed.getTime()) ? '' : parsed.toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  function download(name, text, type = 'text/plain;charset=utf-8') { const url = URL.createObjectURL(new Blob([text], { type })); const a = el('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  async function copy(text) { if (!navigator.clipboard) throw new Error('Kopiering er ikke tilgjengelig. Bruk Last ned i stedet.'); await navigator.clipboard.writeText(text); }
+  async function api(action, payload) {
+    const writing = payload !== undefined;
+    const qs = new URLSearchParams({ action });
+    if (!writing && (action === 'bootstrap' || action === 'feed')) { if (category) qs.set('category', category); qs.set('sort', sort); qs.set('limit', String(feedLimit)); if (search) qs.set('search', search); if (selectedPost) qs.set('postId', selectedPost); }
+    const key = writing && !transientActions.has(action) ? JSON.stringify({ action, ...payload }) : null;
+    let requestId = key && pendingRequests.get(key);
+    if (!requestId) requestId = crypto.randomUUID();
+    if (key) pendingRequests.set(key, requestId);
+    const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 45000);
     try {
-      await adminRequest("PATCH", postPayload(post, { moderationStatus: isPublished ? "blocked" : "approved" }));
-      showAdminMessage(isPublished ? "Innlegget er skjult." : "Innlegget er publisert.");
-      await loadPosts();
-    } catch (error) { showAdminMessage(error.message); }
-  });
-
-  actions.querySelector(".admin-delete-button").addEventListener("click", async () => {
-    if (!window.confirm(`Slette «${post.title}» permanent? Kommentarer og stemmer slettes også.`)) return;
-    try {
-      await adminRequest("DELETE", { postId: post.id });
-      showAdminMessage("Innlegget er slettet permanent.");
-      await loadPosts();
-    } catch (error) { showAdminMessage(error.message); }
-  });
-}
-
-function render() {
-  renderCategories();
-  const feed = $("#feed");
-  const visible = postsAllowedByAdminFilter()
-    .filter((post) => activeCategory === "Alle" || post.category === activeCategory)
-    .sort((a, b) => sortMode === "popular" ? b.upvotes - a.upvotes : b.id - a.id);
-  feed.innerHTML = "";
-  $("#feedDescription").textContent = activeCategory === "Alle" ? "De nyeste erfaringene fra fellesskapet." : `Innlegg om ${activeCategory}.`;
-  $("#emptyState").hidden = visible.length !== 0;
-
-  visible.forEach((post, index) => {
-    const fragment = $("#postTemplate").content.cloneNode(true);
-    const article = fragment.querySelector("article");
-    article.classList.add("post-enter");
-    article.style.animationDelay = `${Math.min(index * 45, 180)}ms`;
-    article.dataset.id = post.id;
-    article.querySelector(".tag").textContent = post.category;
-    article.querySelector(".post-author").textContent = post.author;
-    article.querySelector("time").textContent = post.createdAt;
-    article.querySelector("h3").textContent = post.title;
-    article.querySelector(".post-content").textContent = post.content;
-
-    const aiBadge = article.querySelector(".author-badge");
-    if (post.isAi && post.authorBadge) {
-      aiBadge.textContent = post.authorBadge;
-      aiBadge.hidden = false;
-      article.classList.add("ai-post");
-    }
-    if (isAdmin && post.moderationStatus !== "approved") {
-      const statusBadge = article.querySelector(".moderation-badge");
-      statusBadge.textContent = post.moderationStatus === "review" ? "Til vurdering" : "Skjult";
-      statusBadge.hidden = false;
-      article.classList.add("is-hidden-post");
-    }
-    attachAdminControls(article, post);
-
-    const requireLogin = () => {
-      if (!isAuthenticated) { $("#authDialog").showModal(); return true; }
-      return false;
-    };
-    const help = article.querySelector(".help-button");
-    help.querySelector("strong").textContent = post.upvotes;
-    help.addEventListener("click", async () => {
-      if (requireLogin() || help.classList.contains("is-helpful")) return;
-      const response = await fetch("/api/upvotes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: post.id }) });
-      if (response.ok) { post.upvotes += 1; help.querySelector("strong").textContent = post.upvotes; help.classList.add("is-helpful"); }
-    });
-
-    const commentButton = article.querySelector(".comment-button");
-    const comments = article.querySelector(".comments");
-    const commentList = article.querySelector(".comment-list");
-    const paintComments = () => {
-      commentList.innerHTML = post.comments.map((comment) => `<div class="comment"><strong>${escapeHtml(comment.author || "Anonym bruker")}</strong><br>${escapeHtml(comment.content || comment)}</div>`).join("");
-      commentButton.querySelector("strong").textContent = post.comments.length;
-    };
-    paintComments();
-    commentButton.addEventListener("click", () => { if (!requireLogin()) comments.hidden = !comments.hidden; });
-    article.querySelector(".comment-form").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (requireLogin()) return;
-      const input = event.currentTarget.querySelector("input");
-      const content = input.value.trim();
-      const check = await moderateText("Kommentar", content);
-      if (check.decision !== "allow") { window.alert(check.reason); return; }
-      const response = await fetch("/api/comments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: post.id, content }) });
-      if (response.ok) { post.comments.push({ content, author: "Anonym bruker" }); input.value = ""; paintComments(); }
-    });
-    feed.append(fragment);
-  });
-}
-
-async function moderateText(title, content) {
-  const response = await fetch("/api/moderate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, content }) });
-  if (!response.ok) throw new Error("Modereringstjenesten er midlertidig utilgjengelig.");
-  return response.json();
-}
-
-$("#postForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (!isAuthenticated) { $("#authDialog").showModal(); return; }
-  const title = $("#postTitle").value.trim();
-  const content = $("#postContent").value.trim();
-  const category = $("#postCategory").value;
-  if (!category) { $("#moderationStatus").textContent = "Velg et tema før du publiserer."; return; }
-  const button = $("#publishButton");
-  button.disabled = true;
-  button.textContent = "Vedi sjekker …";
-  $("#moderationStatus").textContent = "Teksten sikkerhetssjekkes før publisering.";
-  try {
-    const result = await moderateText(title, content);
-    if (result.decision !== "allow") { $("#moderationStatus").textContent = result.reason; return; }
-    const created = await fetch("/api/posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category, title, content, isAnonymous: $("#postAnonymously").checked }) });
-    if (!created.ok) throw new Error((await created.json()).error || "Innlegget kunne ikke lagres.");
-    event.currentTarget.reset();
-    $("#postAnonymously").checked = true;
-    $("#moderationStatus").textContent = result.vediUsed ? "Godkjent av sikkerhetsfilteret og Vedi KI." : "Godkjent av sikkerhetsfilteret.";
-    activeCategory = "Alle";
-    sortMode = "newest";
-    $("#sortMenu").value = "newest";
-    await loadPosts();
-  } catch (error) { $("#moderationStatus").textContent = error.message; }
-  finally { button.disabled = false; button.textContent = "Sjekk og publiser"; }
-});
-
-$("#adminPostCategory").innerHTML = editableCategories.map((category) => `<option>${category}</option>`).join("");
-$("#adminPostForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const post = posts.find((item) => String(item.id) === event.currentTarget.dataset.postId);
-  if (!post) return;
-  const changes = {
-    title: $("#adminPostTitle").value.trim(),
-    content: $("#adminPostContent").value.trim(),
-    category: $("#adminPostCategory").value,
-    moderationStatus: $("#adminPostStatus").value,
-  };
-  const submit = event.currentTarget.querySelector("button[type=submit]");
-  submit.disabled = true;
-  try {
-    if (changes.moderationStatus === "approved") {
-      const check = await moderateText(changes.title, changes.content);
-      if (check.decision !== "allow") { $("#adminEditStatus").textContent = check.reason; return; }
-    }
-    await adminRequest("PATCH", postPayload(post, changes));
-    $("#postAdminDialog").close();
-    showAdminMessage("Endringene er lagret.");
-    await loadPosts();
-  } catch (error) { $("#adminEditStatus").textContent = error.message; }
-  finally { submit.disabled = false; }
-});
-
-$("#showHiddenPosts").addEventListener("change", (event) => { showHidden = event.target.checked; render(); });
-$("#closeAdminPost").addEventListener("click", () => $("#postAdminDialog").close());
-$("#sortMenu").addEventListener("change", (event) => { sortMode = event.target.value; render(); });
-$("#loginButton").addEventListener("click", () => { if (!isAuthenticated) $("#authDialog").showModal(); });
-$("#closeAuth").addEventListener("click", () => $("#authDialog").close());
-$("#authForm").addEventListener("submit", (event) => { event.preventDefault(); window.location.assign(window.VEDOY_OAUTH_URL || "/api/auth-start"); });
-$("#signupButton").addEventListener("click", async () => {
-  if (!isAuthenticated) { $("#authDialog").showModal(); return; }
-  await fetch("/api/logout", { method: "POST" });
-  window.location.reload();
-});
-
-async function loadSession() {
-  try {
-    const response = await fetch("/api/session", { cache: "no-store" });
-    const data = await response.json();
-    isAuthenticated = Boolean(data.authenticated);
-    isAdmin = Boolean(data.isAdmin);
-    currentUser = data.user || null;
-    $("#loginButton").textContent = isAuthenticated ? (currentUser?.displayName || "Min konto") : "Logg inn";
-    $("#signupButton").textContent = isAuthenticated ? "Logg ut" : "Opprett konto";
-    $("#adminFeedTools").hidden = !isAdmin;
-  } catch { isAuthenticated = false; isAdmin = false; currentUser = null; }
-}
-
-async function loadPosts() {
-  try {
-    const response = await fetch("/api/posts", { cache: "no-store" });
-    if (!response.ok) throw new Error("Fallback til demo.");
-    const data = await response.json();
-    if (!Array.isArray(data.posts)) throw new Error("Ugyldig respons.");
-    posts = data.posts.map((post) => ({
-      id: post.id,
-      category: post.category,
-      title: post.title,
-      content: post.content,
-      author: post.author || "Anonym bruker",
-      authorBadge: post.authorBadge || null,
-      isAi: Boolean(post.isAi),
-      moderationStatus: post.moderationStatus || "approved",
-      createdAt: new Date(post.created_at).toLocaleDateString("no-NO"),
-      upvotes: Number(post.upvotes || 0),
-      comments: Array.isArray(post.comments) ? post.comments : [],
-    }));
-    livePostsLoaded = true;
-  } catch {
-    posts = samplePosts;
-    livePostsLoaded = false;
-    if (isAdmin) showAdminMessage("Databaseinnlegg kunne ikke lastes. Adminhandlinger er slått av.");
+      const response = await fetch('/api/community?' + qs, { method: writing ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', signal: controller.signal, headers: writing ? { 'Content-Type': 'application/json', 'X-CSRF-Token': state.csrfToken } : { Accept: 'application/json' }, body: writing ? JSON.stringify({ action, ...payload, requestId }) : undefined });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok === false) { if (key && response.status < 500) pendingRequests.delete(key); const error = new Error(data.error || (response.status === 429 ? 'Litt mange forsøk. Vent et øyeblikk og prøv igjen.' : 'Handlingen kunne ikke fullføres. Prøv igjen.')); error.status = response.status; throw error; }
+      if (key) pendingRequests.delete(key);
+      if (data.csrfToken) state.csrfToken = data.csrfToken;
+      return data;
+    } catch (error) { if (error.name === 'AbortError') throw new Error('Det tok for lang tid. Prøv igjen – samme innsending blir ikke laget dobbelt.'); throw error; }
+    finally { clearTimeout(timer); }
   }
-  render();
-}
-
-async function initialise() {
-  await loadSession();
-  await loadPosts();
-}
-
-initialise();
+  function apply(data) { for (const key of ['user', 'isAdmin', 'csrfToken', 'categories', 'posts', 'preferences', 'notifications', 'nextCursor']) if (Object.prototype.hasOwnProperty.call(data, key)) state[key] = data[key]; }
+  async function load() {
+    const version = ++loadVersion;
+    try { const data = await api('bootstrap'); if (version !== loadVersion) return; apply(data); $('serviceMessage').hidden = true; for (const id of ['accountButton','startConversation','emptyPostButton']) $(id).disabled = false; render(); }
+    catch (error) { if (version !== loadVersion) return; if (error.status === 404 && selectedPost) { state.posts = []; render(); return; } for (const id of ['accountButton','startConversation','emptyPostButton']) $(id).disabled = true; $('serviceMessage').replaceChildren(el('span', '', 'Samtalene kunne ikke lastes. Rettighetshjelperen kan fortsatt brukes. '), button('Prøv igjen', load, 'secondary-button')); $('serviceMessage').hidden = false; $('feed').replaceChildren(); $('emptyState').hidden = true; }
+  }
+  async function mutate(action, payload, node) { if (node) node.disabled = true; try { const data = await api(action, payload); await load(); return data; } finally { if (node) node.disabled = false; } }
+  function needLogin() { if (state.user) return false; setAuth('login'); open('authDialog'); return true; }
+  function render() {
+    $('accountButton').textContent = state.user ? 'Min konto' : 'Logg inn'; $('notificationsButton').hidden = !state.user; $('adminButton').hidden = !state.isAdmin;
+    const unread = state.notifications.filter((n) => !n.read).length; $('notificationCount').textContent = unread ? '(' + unread + ')' : '';
+    $('ownerSetup').hidden = !ownerToken; $('claimOwnerButton').textContent = state.user ? 'Aktiver administratortilgang' : 'Opprett konto eller logg inn';
+    const list = $('categoryList'); list.replaceChildren();
+    for (const name of ['', ...state.categories]) { const item = button(name || 'Alle samtaler', async () => { category = name; selectedPost = ''; await load(); }, 'category-button' + (category === name ? ' active' : '')); item.setAttribute('aria-pressed', String(category === name)); list.append(item); }
+    const current = $('postCategory').value;
+    $('postCategory').replaceChildren(new Option('Velg tema', ''), ...state.categories.map((name) => new Option(name, name))); if (state.categories.includes(current)) $('postCategory').value = current;
+    $('sortMenu').value = sort; $('loadMore').hidden = !state.nextCursor;
+    $('feedTitle').textContent = selectedPost ? 'Samtalen' : sort === 'saved' ? 'Lagrede innlegg' : sort === 'mine' ? 'Mine innlegg' : category || 'Samtaler';
+    $('feedDescription').textContent = sort === 'foryou' ? (state.preferences.personalized ? 'Temaene du selv har valgt vises først.' : 'Velg interesser på Min konto for en personlig rekkefølge.') : sort === 'saved' ? 'Innleggene du vil finne igjen.' : 'Spørsmål, erfaringer og små steg videre.';
+    $('clearFilter').hidden = !selectedPost && !search && !category && sort === 'newest';
+    $('feed').replaceChildren(...state.posts.map(renderPost));
+    $('emptyState').hidden = state.posts.length > 0;
+    $('emptyDescription').textContent = selectedPost ? 'Innlegget er ikke tilgjengelig. Det kan være fjernet eller vente på godkjenning.' : search ? 'Vi fant ingen treff. Prøv et annet ord eller vis alle samtaler.' : sort === 'saved' ? 'Trykk «Lagre» på en samtale for å finne den igjen her.' : 'Ingen samtaler her ennå. Du kan starte den første, eller utforske rettighetshjelperen.';
+  }
+  function openComposer(post) {
+    if (needLogin()) return;
+    editingId = post ? post.id : null; $('postForm').reset(); $('postStatus').textContent = '';
+    $('composerTitle').textContent = post ? 'Rediger innlegget' : 'Hva har du på hjertet?'; $('publishButton').textContent = post ? 'Lagre endringer' : 'Publiser innlegg';
+    if (post) { $('postTitle').value = post.title; $('postContent').value = post.content; $('postCategory').value = post.category; $('postTags').value = (post.tags || []).join(', '); $('postAnonymously').checked = post.isAnonymous !== false; }
+    else if (category) $('postCategory').value = category;
+    $('composer').hidden = false; $('composer').scrollIntoView({ block: 'start', behavior: 'auto' }); $('postTitle').focus();
+  }
+  function showReport(post, comment) { if (needLogin()) return; reportTarget = { postId: post.id, ...(comment ? { commentId: comment.id } : {}) }; $('reportForm').reset(); $('reportStatus').textContent = ''; open('reportDialog'); }
+  function renderPost(post) {
+    const card = el('article', 'post-card'); card.id = 'post-' + post.id;
+    if (post.moderationStatus !== 'approved') card.append(el('div', 'pending-note', post.moderationStatus === 'blocked' ? 'Innlegget er skjult. Bare du og moderator kan se det.' : 'Venter på moderering. Bare du og moderator kan se innlegget.'));
+    const top = el('div', 'post-top'); top.append(el('span', 'tag', post.category)); const meta = el('div', 'post-meta'); meta.append(el('span', 'post-author', post.author), el('span', '', '·'), el('time', '', date(post.createdAt || post.created_at))); top.append(meta); card.append(top, el('h3', '', post.title), el('p', 'post-content', post.content));
+    if (post.authorBadge) card.append(el('span', 'tag', post.authorBadge));
+    if (post.moderationReason && (post.owned || state.isAdmin)) card.append(el('p', 'small-text', post.moderationReason));
+    if (post.tags?.length) { const row = el('div', 'tag-row'); post.tags.forEach((tag) => row.append(el('span', '', '#' + tag))); card.append(row); }
+    const actions = el('div', 'post-actions');
+    const vote = button('♡ Hjalp meg · ' + post.upvotes, async (node) => { if (!needLogin()) await mutate('vote', { postId: post.id, active: !post.liked }, node); }); vote.setAttribute('aria-pressed', String(Boolean(post.liked)));
+    const commentsButton = button('◌ ' + post.comments.length + ' svar', () => { if (openedComments.has(post.id)) openedComments.delete(post.id); else openedComments.add(post.id); comments.hidden = !openedComments.has(post.id); commentsButton.setAttribute('aria-expanded', String(!comments.hidden)); }); commentsButton.setAttribute('aria-expanded', String(openedComments.has(post.id))); commentsButton.setAttribute('aria-controls', 'comments-' + post.id);
+    const saved = button(post.saved ? '◆ Lagret' : '◇ Lagre', async (node) => { if (!needLogin()) await mutate('save', { postId: post.id, active: !post.saved }, node); }); saved.setAttribute('aria-pressed', String(Boolean(post.saved)));
+    const menu = el('div', 'post-menu'); menu.hidden = true;
+    const menuButton = button('•••', () => { menu.hidden = !menu.hidden; menuButton.setAttribute('aria-expanded', String(!menu.hidden)); }, 'menu-toggle'); menuButton.setAttribute('aria-label', 'Flere valg for innlegget'); menuButton.setAttribute('aria-expanded', 'false');
+    menu.append(button('Kopier lenke', async () => { await copy(location.origin + '/?post=' + encodeURIComponent(post.id)); toast('Lenken er kopiert.'); }), button('Rapporter', () => showReport(post)), button('Skjul innlegg', async (node) => { if (!needLogin()) { await mutate('hide', { postId: post.id, active: true }, node); toast('Innlegget er skjult for deg.'); } }));
+    if (!post.owned) menu.append(button('Skjul forfatter', async (node) => { if (!needLogin()) { await mutate('blockAuthor', { postId: post.id, active: true }, node); toast('Du ser ikke lenger innlegg fra denne forfatteren.'); } }));
+    if (post.owned || state.isAdmin) menu.append(button('Rediger', () => openComposer(post)), button('Slett innlegg', async (node) => { if (confirm('Slette dette innlegget og tilhørende kommentarer?')) { await mutate('deletePost', { postId: post.id }, node); toast('Innlegget er slettet.'); } }));
+    actions.append(vote, commentsButton, saved, menuButton); card.append(actions, menu);
+    const comments = el('section', 'comments'); comments.id = 'comments-' + post.id; comments.hidden = !openedComments.has(post.id); comments.setAttribute('aria-label', 'Svar i samtalen');
+    const commentList = el('div', 'comment-list'); let replyId = null;
+    const form = el('form', 'comment-form'), label = el('label', '', 'Skriv et svar'), input = el('textarea'); input.id = 'reply-' + post.id; input.required = true; input.minLength = 3; input.maxLength = 500; input.rows = 3; label.htmlFor = input.id; input.placeholder = 'Et støttende eller nyttig svar …';
+    const replyHint = el('p', 'small-text'); replyHint.hidden = true;
+    const anonLabel = el('label', 'consent'), anon = el('input'); anon.type = 'checkbox'; anon.checked = true; anonLabel.append(anon, el('span', '', 'Svar som «Anonym bruker»'));
+    const status = el('p', 'form-status'); status.setAttribute('role', 'status'); const submit = el('button', 'primary-button', 'Send svar'); submit.type = 'submit';
+    for (const comment of post.comments) {
+      const item = el('div', 'comment' + (comment.parentId ? ' reply' : '')); const cm = el('div', 'comment-meta'); cm.append(el('strong', '', comment.author), el('time', '', date(comment.createdAt || comment.created_at))); item.append(cm, el('p', '', comment.content));
+      if (comment.moderationStatus !== 'approved') item.append(el('small', '', comment.moderationStatus === 'blocked' ? 'Skjult av moderator' : 'Venter på moderering'));
+      const ca = el('div', 'comment-actions'); ca.append(button('Svar', () => { if (!needLogin()) { replyId = comment.id; replyHint.textContent = 'Du svarer på en kommentar i samtalen.'; replyHint.hidden = false; input.focus(); } }), button('Rapporter', () => showReport(post, comment)));
+      if (comment.owned || state.isAdmin) ca.append(button('Slett', async (node) => { if (confirm('Slette kommentaren din?')) await mutate('deleteComment', { commentId: comment.id }, node); }));
+      item.append(ca); commentList.append(item);
+    }
+    form.append(label, replyHint, input, anonLabel, submit, status);
+    form.addEventListener('submit', async (event) => { event.preventDefault(); if (needLogin()) return; submit.disabled = true; status.textContent = ''; try { const data = await api('comment', { postId: post.id, content: input.value.trim(), isAnonymous: anon.checked, ...(replyId ? { parentId: replyId } : {}) }); input.value = ''; await load(); toast(data.message || 'Svaret er sendt. Nye bidrag kan vente på moderering.'); } catch (error) { status.textContent = error.message; } finally { submit.disabled = false; } });
+    comments.append(commentList, form); card.append(comments); return card;
+  }
+  function setAuth(mode) { authMode = mode; $('authStatus').textContent = ''; $('authTitle').textContent = mode === 'register' ? 'Bli en del av gjengen' : mode === 'recover' ? 'Få tilgang igjen' : 'Velkommen tilbake'; $('authIntro').textContent = mode === 'register' ? 'Velg et kallenavn. Kontoen er for NAV-gjengen, og vi trenger ikke e-postadressen din.' : mode === 'recover' ? 'Bruk nøkkelen du lagret da du opprettet kontoen, og velg et nytt passord.' : 'Logg inn med brukernavnet ditt. Du trenger ikke bruke det virkelige navnet ditt.'; $('authSubmit').textContent = mode === 'register' ? 'Opprett konto' : mode === 'recover' ? 'Lag nytt passord' : 'Logg inn'; $('loginTab').setAttribute('aria-pressed', String(mode === 'login')); $('registerTab').setAttribute('aria-pressed', String(mode === 'register')); $('termsLabel').hidden = mode !== 'register'; $('termsConsent').required = mode === 'register'; $('recoveryKeyField').hidden = mode !== 'recover'; $('authRecoveryKey').required = mode === 'recover'; $('passwordLabel').textContent = mode === 'recover' ? 'Nytt passord' : 'Passord'; $('passwordHint').hidden = mode === 'login'; $('authPassword').autocomplete = mode === 'login' ? 'current-password' : 'new-password'; }
+  function showAccount() {
+    if (needLogin()) return;
+    $('accountName').textContent = 'Du er logget inn som ' + state.user.username + (state.isAdmin ? ' · Administrator' : ''); $('topicChoices').replaceChildren();
+    for (const topic of state.categories) { const label = el('label'), input = el('input'); input.type = 'checkbox'; input.name = 'topic'; input.value = topic; input.checked = (state.preferences.topics || []).includes(topic); label.append(input, el('span', '', topic)); $('topicChoices').append(label); }
+    $('personalized').checked = Boolean(state.preferences.personalized); $('notificationsEnabled').checked = state.preferences.notifications !== false; $('preferencesStatus').textContent = ''; $('deleteStatus').textContent = ''; $('deleteAccountForm').reset(); open('accountDialog');
+  }
+  async function claimOwner() {
+    if (!ownerToken) return;
+    if (needLogin()) return;
+    $('claimOwnerButton').disabled = true;
+    try { await api('claimAdmin', { adminCode: ownerToken }); ownerToken = ''; await load(); toast('Administratortilgangen er aktivert.'); await showAdmin(); } catch (error) { $('ownerStatus').textContent = error.message; } finally { $('claimOwnerButton').disabled = false; }
+  }
+  async function showAdmin() {
+    if (!state.isAdmin) return;
+    open('adminDialog'); $('adminStatus').textContent = 'Henter køen …';
+    try {
+      const data = await api('adminQueue'); $('adminQueue').replaceChildren();
+      const entries = [...(data.posts || []).map((item) => ({ kind: 'post', item })), ...(data.comments || []).map((item) => ({ kind: 'comment', item })), ...(data.reports || []).map((item) => ({ kind: 'report', item }))];
+      $('adminStatus').textContent = entries.length ? entries.length + ' bidrag og rapporter i køen.' : 'Alt er gjennomgått. Køen er tom.';
+      for (const { kind, item } of entries) {
+        const card = el('article', 'queue-item'); card.append(el('small', '', (kind === 'report' ? 'Rapport' : kind === 'comment' ? 'Kommentar' : 'Innlegg') + ' · ' + date(item.createdAt || item.created_at)), el('h3', '', item.title || (kind === 'report' ? 'Rapportert innhold' : 'Kommentar til vurdering')), el('p', '', item.content || item.reason || ''));
+        const row = el('div', 'button-row');
+        const moderate = async (status, node) => { node.disabled = true; try { await api('adminModerate', { kind, id: item.id, status }); await load(); await showAdmin(); } catch (error) { $('adminStatus').textContent = error.message; } finally { node.disabled = false; } };
+        if (kind === 'report') { row.append(button('Skjul rapportert innhold', async (node) => { node.disabled = true; try { await api('adminModerate', { kind: item.targetType, id: item.targetId, status: 'blocked', reason: 'Skjult etter mottatt rapport.' }); await api('adminModerate', { kind: 'report', id: item.id, status: 'resolved' }); await load(); await showAdmin(); } catch (error) { $('adminStatus').textContent = error.message; } finally { node.disabled = false; } }, 'secondary-button')); row.append(button('Marker behandlet', (node) => moderate('resolved', node), 'secondary-button')); if (item.postId) row.append(button('Åpne samtale', async () => { selectedPost = item.postId; $('adminDialog').close(); await load(); $('innlegg').scrollIntoView(); }, 'secondary-button')); }
+        else row.append(button('Godkjenn', (node) => moderate('approved', node), 'primary-button'), button('Skjul', (node) => moderate('blocked', node), 'secondary-button'));
+        card.append(row); $('adminQueue').append(card);
+      }
+    } catch (error) { $('adminStatus').textContent = error.message; }
+  }
+  document.querySelectorAll('[data-close]').forEach((node) => node.addEventListener('click', () => $(node.dataset.close).close()));
+  on('startConversation', 'click', () => openComposer()); on('emptyPostButton', 'click', () => openComposer()); on('closeComposer', 'click', () => { $('composer').hidden = true; editingId = null; });
+  on('accountButton', 'click', showAccount); on('interestsButton', 'click', showAccount); on('loginTab', 'click', () => setAuth('login')); on('registerTab', 'click', () => setAuth('register')); on('recoverTab', 'click', () => setAuth('recover')); on('claimOwnerButton', 'click', claimOwner);
+  on('sortMenu', 'change', async (event) => { sort = event.target.value; selectedPost = ''; if ((sort === 'saved' || sort === 'foryou' || sort === 'mine') && needLogin()) { sort = 'newest'; $('sortMenu').value = sort; return; } await load(); });
+  on('savedButton', 'click', async () => { if (!needLogin()) { sort = 'saved'; selectedPost = ''; await load(); } });
+  on('searchForm', 'submit', async (event) => { event.preventDefault(); search = $('searchInput').value.trim(); selectedPost = ''; await load(); });
+  on('clearFilter', 'click', async () => { category = ''; sort = 'newest'; search = ''; selectedPost = ''; $('searchInput').value = ''; history.replaceState(null, '', '/'); await load(); });
+  on('authForm', 'submit', async (event) => {
+    event.preventDefault(); const mode = authMode; const node = $('authSubmit'); node.disabled = true; $('authStatus').textContent = '';
+    try { const payload = { username: $('authUsername').value.trim(), ...(mode === 'recover' ? { recoveryKey: $('authRecoveryKey').value.trim(), newPassword: $('authPassword').value } : { password: $('authPassword').value }), ...(mode === 'register' ? { termsAccepted: $('termsConsent').checked } : {}) }; const data = await api(mode, payload); apply(data); $('authForm').reset(); $('authDialog').close(); await load(); if (data.recoveryKey) { recoveryKey = data.recoveryKey; $('recoveryValue').textContent = recoveryKey; $('recoverySaved').checked = false; $('finishRecovery').disabled = true; open('recoveryDialog'); } else if (ownerToken) await claimOwner(); else toast('Du er logget inn.'); }
+    catch (error) { $('authStatus').textContent = error.message; } finally { node.disabled = false; }
+  });
+  $('recoveryDialog').addEventListener('cancel', (event) => { if (!$('recoverySaved').checked) event.preventDefault(); });
+  on('copyRecovery', 'click', async () => { await copy(recoveryKey); $('recoveryStatus').textContent = 'Nøkkelen er kopiert.'; });
+  on('downloadRecovery', 'click', () => { download('nav-gjengen-gjenopprettingsnokkel.txt', 'NAV-gjengen\nBrukernavn: ' + state.user.username + '\nGjenopprettingsnøkkel: ' + recoveryKey + '\nOppbevar privat. Nøkkelen gir tilgang til kontoen din.\n'); $('recoveryStatus').textContent = 'Nøkkelen er lastet ned. Oppbevar filen privat.'; });
+  on('recoverySaved', 'change', () => { $('finishRecovery').disabled = !$('recoverySaved').checked; });
+  on('finishRecovery', 'click', async () => { if (!$('recoverySaved').checked) return; $('recoveryDialog').close(); $('recoveryValue').textContent = ''; recoveryKey = ''; if (ownerToken) await claimOwner(); });
+  on('postForm', 'submit', async (event) => { event.preventDefault(); if (needLogin()) return; const node = $('publishButton'); node.disabled = true; $('postStatus').textContent = ''; try { const data = await api(editingId ? 'editPost' : 'post', { ...(editingId ? { postId: editingId } : {}), title: $('postTitle').value.trim(), content: $('postContent').value.trim(), category: $('postCategory').value, isAnonymous: $('postAnonymously').checked, tags: $('postTags').value.split(',').map((tag) => tag.trim()).filter(Boolean).slice(0, 5) }); $('postForm').reset(); $('composer').hidden = true; editingId = null; category = ''; sort = 'newest'; search = ''; selectedPost = ''; $('searchInput').value = ''; await load(); toast(data.message || 'Innlegget er lagret. Nye bidrag kan vente på moderering.'); } catch (error) { $('postStatus').textContent = error.message; } finally { node.disabled = false; } });
+  on('reportForm', 'submit', async (event) => { event.preventDefault(); const node = event.target.querySelector('[type=submit]'); node.disabled = true; try { const details = $('reportDetails').value.trim(); await api('report', { ...reportTarget, reason: $('reportReason').value + (details ? ': ' + details : '') }); $('reportDialog').close(); toast('Takk. Rapporten er sendt til moderator.'); } catch (error) { $('reportStatus').textContent = error.message; } finally { node.disabled = false; } });
+  on('preferencesForm', 'submit', async (event) => { event.preventDefault(); const node = event.target.querySelector('[type=submit]'); node.disabled = true; try { await api('preferences', { topics: Array.from($('topicChoices').querySelectorAll('input:checked')).map((input) => input.value), personalized: $('personalized').checked, notifications: $('notificationsEnabled').checked }); await load(); $('preferencesStatus').textContent = 'Innstillingene er lagret.'; } catch (error) { $('preferencesStatus').textContent = error.message; } finally { node.disabled = false; } });
+  on('exportAccount', 'click', async () => { const data = await api('export', {}); download('nav-gjengen-mine-data.json', JSON.stringify(data.export || data, null, 2), 'application/json'); toast('Dine data er lastet ned. Oppbevar filen privat.'); });
+  on('clearBlocked', 'click', async () => { await api('preferences', { clearBlocked: true }); await load(); $('preferencesStatus').textContent = 'Skjulte forfattere er synlige igjen.'; });
+  on('logoutButton', 'click', async () => { await api('logout', {}); $('accountDialog').close(); openedComments.clear(); await load(); toast('Du er logget ut.'); });
+  on('deleteAccountForm', 'submit', async (event) => { event.preventDefault(); const node = event.target.querySelector('[type=submit]'); node.disabled = true; try { await api('deleteAccount', { password: $('deletePassword').value, confirmation: $('deleteConfirmation').value }); $('accountDialog').close(); $('deleteAccountForm').reset(); openedComments.clear(); await load(); toast('Kontoen og innholdet ditt er slettet fra den aktive databasen.'); } catch (error) { $('deleteStatus').textContent = error.message; } finally { node.disabled = false; } });
+  on('notificationsButton', 'click', () => { $('notificationsList').replaceChildren(); if (!state.notifications.length) $('notificationsList').append(el('p', 'small-text', 'Ingen varsler ennå.')); for (const item of state.notifications) { const row = el('article', 'notification-item' + (item.read ? '' : ' unread')); row.append(el('p', '', item.message), el('small', '', date(item.createdAt))); if (item.postId) row.append(button('Åpne samtale →', async () => { selectedPost = item.postId; $('notificationsDialog').close(); await load(); $('innlegg').scrollIntoView(); })); $('notificationsList').append(row); } open('notificationsDialog'); });
+  on('markNotificationsRead', 'click', async () => { await api('readNotifications', {}); await load(); $('notificationsDialog').close(); });
+  on('adminButton', 'click', showAdmin); on('refreshAdmin', 'click', showAdmin);
+  window.addEventListener('pagehide', () => { ownerToken = ''; recoveryKey = ''; pendingRequests.clear(); $('recoveryValue').textContent = ''; document.querySelectorAll('input[type=password]').forEach((input) => { input.value = ''; }); });
+  on('loadMore', 'click', async (event) => { event.target.disabled = true; try { const next = state.nextCursor; if (next === null) return; const response = await fetch('/api/community?' + new URLSearchParams({action:'feed',cursor:String(next),limit:'50',sort,category,search}), {cache:'no-store',credentials:'same-origin'}); const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Kunne ikke hente flere samtaler.'); const seen = new Set(state.posts.map(p => p.id)); state.posts.push(...data.posts.filter(p => !seen.has(p.id))); state.nextCursor = data.nextCursor; render(); } finally { event.target.disabled = false; } });
+  on('clearHidden', 'click', async () => { await api('preferences', {clearHidden:true}); await load(); $('preferencesStatus').textContent = 'Skjulte innlegg er synlige igjen.'; });
+  on('rotateRecovery', 'click', async (event) => { event.target.disabled = true; try { const data = await api('rotateRecovery', {password:$('currentPassword').value}); recoveryKey = data.recoveryKey; $('currentPassword').value = ''; $('accountDialog').close(); $('recoveryValue').textContent = recoveryKey; $('recoverySaved').checked = false; $('finishRecovery').disabled = true; open('recoveryDialog'); } catch(error) { $('passwordStatus').textContent = error.message; } finally {event.target.disabled=false;} });
+  on('passwordForm', 'submit', async (event) => { event.preventDefault(); const node = event.target.querySelector('[type=submit]'); node.disabled = true; try { await api('changePassword', {password:$('currentPassword').value,newPassword:$('newPassword').value}); $('passwordForm').reset(); $('accountDialog').close(); await load(); setAuth('login'); open('authDialog'); $('authStatus').textContent = 'Passordet er endret. Logg inn med det nye passordet.'; } catch(error) { $('passwordStatus').textContent = error.message; } finally {node.disabled=false;} });
+  on('adminRoleForm', 'submit', async (event) => { event.preventDefault(); const node = event.target.querySelector('[type=submit]'); node.disabled = true; try { await api('adminRole', {username:$('roleUsername').value.trim(),role:$('roleSelect').value}); await load(); $('roleStatus').textContent = 'Rollen er oppdatert.'; if (!state.isAdmin) $('adminDialog').close(); } catch(error) { $('roleStatus').textContent = error.message; } finally {node.disabled=false;} });
+  on('editorialPost', 'click', async (event) => { event.target.disabled = true; try { await api('adminVedi', {category:'AAP'}); await load(); $('adminDialog').close(); toast('Velkomstinnlegget er publisert.'); } finally {event.target.disabled=false;} });
+  load().then(() => { if (new URLSearchParams(location.search).get('admin') === '1') { if(state.isAdmin) showAdmin(); else needLogin(); } });
+})();
