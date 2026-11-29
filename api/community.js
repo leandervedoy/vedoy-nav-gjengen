@@ -3,6 +3,7 @@
 const { getStore } = require("../server/store");
 const { createCommunity, failure } = require("../server/community");
 const { csrfFor, requireCsrf } = require("../server/auth");
+const { resolveRuntimeEnv } = require("../server/shield-config");
 
 function createHandler({ store, env = process.env } = {}) {
   return async function handler(request, response) {
@@ -16,14 +17,15 @@ function createHandler({ store, env = process.env } = {}) {
         response.setHeader("Allow", "GET, POST");
         throw failure(405, "Metoden støttes ikke.", "method_not_allowed");
       }
-      const service = createCommunity({ store: store || getStore(), env });
-      const csrfToken = csrfFor(request, response, env);
+      const runtimeEnv = resolveRuntimeEnv(env);
+      const service = createCommunity({ store: store || getStore(), env: runtimeEnv });
+      const csrfToken = csrfFor(request, response, runtimeEnv);
       if (request.method === "GET") {
-        const query = request.query || Object.fromEntries(new URL(request.url, env.APP_URL).searchParams);
+        const query = request.query || Object.fromEntries(new URL(request.url, runtimeEnv.APP_URL).searchParams);
         const result = await service.read(request, String(query.action || "bootstrap"), query);
         return response.status(200).json({ ...result, csrfToken });
       }
-      requireCsrf(request, env);
+      requireCsrf(request, runtimeEnv);
       if (Number(request.headers?.["content-length"]) > 32 * 1024) throw failure(413, "Forespørselen er for stor.", "body_too_large");
       const body = request.body;
       if (!body || typeof body !== "object" || Array.isArray(body) || Buffer.byteLength(JSON.stringify(body)) > 32 * 1024) throw failure(400, "Forespørselen er ugyldig.");

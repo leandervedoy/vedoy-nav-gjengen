@@ -4,8 +4,8 @@
 
 - Intended primary: Supabase project `niedmgyyougvgiiuwcvw` (Vedoy).
 - Supabase was **paused** when this release was prepared. It could not be read,
-  initialized, or used to issue API keys. This release does not unpause it or
-  change its subscription.
+  initialized, or used to issue API keys. A normal restore was attempted but
+  refused by the provider. No restore or subscription change completed.
 - Active reserve: isolated Neon project `dark-paper-90714864`, database
   `nav_gjengen`, branch `br-noisy-mountain-bg7dy505` (`production`).
 - Region: Frankfurt (`aws-eu-central-1`). Compute is 0.25 CU, suspending after
@@ -31,7 +31,12 @@ The v1 state document has a database limit of 16 MiB and an application limit of
 indexed tables before growth reaches that limit or contention becomes material.
 PostgreSQL is the authoritative persistence layer, not browser storage.
 
-Secrets belong in encrypted production environment variables. Never put
+Production secrets are sealed with the Shield Secrets v1 module before upload.
+`VEDOY_SHIELD_SECRETS` holds the authenticated ciphertext; `VEDOY_SHIELD_KEYS`
+holds its independent keyring. Both are production-only Secret variables.
+The app refuses raw-secret fallback on Vercel. See `infra/seal-config.cjs` and
+the README for private packaging and rotation. The database state itself is
+not application-encrypted by this configuration feature. Never put
 `NEON_DATABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, or
 `NAV_GJENGEN_SESSION_SECRET` in a client bundle or commit.
 
@@ -40,9 +45,11 @@ Secrets belong in encrypted production environment variables. Never put
 1. After the owner restores the paused project, apply `db/schema.sql` to that
    project with its administrative SQL tool. Preserve and review any legacy
    forum data separately; the new schema does not delete it.
-2. Set the server-only `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (or legacy
-   `SUPABASE_SERVICE_ROLE_KEY`). Keep `NAV_GJENGEN_ACTIVE_STORE=neon` during
-   setup. Do not set a `NEXT_PUBLIC_` variable for secrets.
+2. Set the server-only `SUPABASE_URL` and add `SUPABASE_SECRET_KEY` (or legacy
+   `SUPABASE_SERVICE_ROLE_KEY`) to the encrypted configuration. Repackage the
+   existing session secret without rotating it. Keep
+   `NAV_GJENGEN_ACTIVE_STORE=neon` during setup. Do not set a `NEXT_PUBLIC_`
+   variable for secrets.
 3. From a trusted operations environment with both sets of credentials, run:
 
    ```sh
@@ -116,7 +123,9 @@ blocked source, not a successful import of an empty database.
 A read-only dashboard fallback was also checked. The connected local browser
 was unavailable, and the cloud browser redirected the exact project URL to
 Supabase sign-in. No signed-in session was available, so no dashboard backup
-could be inspected or downloaded. No project was restored or upgraded.
+could be inspected or downloaded. A later connector restore attempt was
+refused by Supabase. No project was restored or upgraded, and the source
+remains unavailable. Resolve access or provide an exported backup before import.
 
 `infra/legacy-import.cjs` is ready for the source to become available. It reads
 only the known NAV-gjengen tables and referenced profiles, not `auth.users` or

@@ -1,5 +1,7 @@
 "use strict";
 
+const { resolveRuntimeEnv } = require("./shield-config");
+
 // One explicitly selected writer. Recovering Supabase must not silently serve
 // an old snapshot while Neon receives new writes. See infra/sync-store.cjs.
 class StoreUnavailable extends Error {
@@ -20,6 +22,7 @@ function initialState(input = {}) {
 }
 
 function createAdapter(env = process.env) {
+  env = resolveRuntimeEnv(env);
   const activeStore = env.NAV_GJENGEN_ACTIVE_STORE || "supabase";
   if (!["neon", "supabase"].includes(activeStore)) throw new StoreUnavailable();
   if (activeStore === "neon") {

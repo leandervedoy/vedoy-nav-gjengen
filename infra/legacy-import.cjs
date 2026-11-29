@@ -3,6 +3,7 @@
 
 const crypto = require("node:crypto");
 const { initialState, createAdapter } = require("../server/store.js");
+const { resolveRuntimeEnv } = require("../server/shield-config.js");
 const SOURCE_REF = "niedmgyyougvgiiuwcvw";
 const CATEGORIES = new Set(["AAP", "Uføretrygd", "Sykepenger", "Dagpenger", "Sosialhjelp", "Tilleggsstønader", "Bostøtte"]);
 const MAX_ROWS = 15000;
@@ -148,6 +149,7 @@ function mergeLegacy(input, payload) {
 }
 
 async function fetchLegacy(env = process.env) {
+  env = resolveRuntimeEnv(env);
   const source = env.SUPABASE_URL;
   const apiKey = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
   if (source?.replace(/\/$/, "") !== `https://${SOURCE_REF}.supabase.co` || !apiKey) fail("The designated Supabase source and server-only key must be configured. A paused project cannot be exported.");
